@@ -1,0 +1,3 @@
+username=admin_kphong
+timeout=5000
+maxConnections=10
