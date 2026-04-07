@@ -1,38 +1,91 @@
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+interface Button{
+    void Buttonrender();
+}
 
+interface Checkbox{
+    void Checkboxrender();
+}
+
+interface UIFactory{
+    Button createButton();
+    Checkbox createCheckbox();
+}
+
+class WinButton implements Button{
+    @Override
+    public void Buttonrender() {
+        System.out.println("Rendering a win's button");
+    }
+}
+
+class MacButton implements Button{
+    @Override
+    public void Buttonrender() {
+        System.out.println("Rendering a mac's button");
+    }
+}
+
+class WinCheckbox implements Checkbox{
+    @Override
+    public void Checkboxrender() {
+        System.out.println("Rendering a win's checkbox");
+    }
+}
+
+class MacCheckbox implements Checkbox{
+    @Override
+    public void Checkboxrender() {
+        System.out.println("Rendering a mac's checkbox");
+    }
+}
+
+class WinUIFactory implements UIFactory{
+    @Override
+    public Button createButton() {
+        return new WinButton();
+    }
+
+    @Override
+    public Checkbox createCheckbox() {
+        return new WinCheckbox();
+    }
+}
+
+class MacUIFactory implements UIFactory{
+    @Override
+    public Button createButton() {
+        return new MacButton();
+    }
+
+    @Override
+    public Checkbox createCheckbox() {
+        return new MacCheckbox();
+    }
+}
+
+class OS{
+    private Button button;
+    private Checkbox checkbox;
+
+    public OS(UIFactory uiFactory){
+        this.button = uiFactory.createButton();
+        this.checkbox = uiFactory.createCheckbox();
+    }
+
+    public void renderUI(){
+        button.Buttonrender();
+        checkbox.Checkboxrender();
+    }
+}
 public class Main {
     public static void main(String[] args) {
-        String text = "Java is great. I love Java! Is Java hard? No, Java is fun.";
+        UIFactory winUI = new WinUIFactory();
+        OS win = new OS(winUI);
+        win.renderUI();
 
-        String newText = text.replaceAll("[^a-zA-Z]", "     ").toLowerCase();
-        String[] words = newText.split("\\s+");
-        
-        Map <String, Integer> wordCounts = new HashMap<>();
+        UIFactory macUI = new MacUIFactory();
+        OS mac = new OS(macUI);
+        mac.renderUI();
 
-        for (String word : words){
-            if (word.isEmpty()) continue;
-
-            if (!wordCounts.containsKey(word)) wordCounts.put(word, 1);
-            else{
-                int oldValue = wordCounts.get(word);
-                wordCounts.put(word, oldValue + 1);
-            }
-        }
-
-        List<Map.Entry<String, Integer>> entries = new ArrayList<>(wordCounts.entrySet());
-        entries.sort((entries1, entries2) -> entries2.getValue().compareTo(entries1.getValue()));
-
-        if (!entries.isEmpty()) {
-            System.out.println("Top word: " + entries.get(0).getKey() + "(" + entries.get(0).getValue() + ")");
-            System.out.println("Unique words: ");
-
-            for (Map.Entry<String,Integer> entry: entries){
-                if (entry.getValue().equals(1))
-                    System.out.println(entry.getKey());
-            }
-        }
     }
 }

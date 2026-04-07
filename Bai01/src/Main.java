@@ -1,33 +1,39 @@
-public class Main{
-    public static void main(String[] args) {
-            String str = new String();
-            long time_start_str = System.currentTimeMillis();
-            for (int i = 1; i <= 100000; i++){
-                str = str + "Hello";
-            }
-            long time_end_str = System.currentTimeMillis();
-            System.out.println("String time: " + (time_end_str - time_start_str));
+class AppConfig {
+    private static volatile AppConfig instance = null;
 
-            StringBuffer bufferstr = new StringBuffer();
-            long time_start_bufferstr = System.currentTimeMillis();
-            for (int i = 1; i <= 100000; i++) bufferstr.append("Hello");
-            long time_end_bufferstr = System.currentTimeMillis();
-            System.out.println("StringBuffer time: " + (time_end_bufferstr - time_start_bufferstr));
+    private String appName, version;
+    private int level;
 
-            String textString = new String("Java rất thú vị! Bạn có thích học Java không? Hãy cố gắng viết code Java mỗi ngày nhé.");
-            System.out.println(textString);
-            
-            int count = 1;
-            for (int i = 0; i < textString.length(); i++){
-                char c= textString.charAt(i);
-
-                if (c == '.' || c == '?' ||  c == '!') count++;
-            }
-
-            System.out.println("Number of sentences: " + count);
-
-            String newtext = textString.replace("Java", "Python");
-            System.out.println("New text: " + newtext);
-
+    private AppConfig () {
+        this.appName = "Auction app";
+        this.version = "1.0.1";
+        this.level = 1;
     }
-}   
+
+    public static AppConfig getInstane(){
+        if (instance == null){
+            synchronized(AppConfig.class) {
+                if (instance == null)
+                    instance = new AppConfig();
+            }
+        }
+        return instance;
+    }
+}
+
+public class Main{
+    public static void main(String[] args){
+        Thread thread1 = new Thread(() ->{
+            AppConfig app1 = AppConfig.getInstane();
+            System.out.println("Thread 1 gets config's info: " + app1.hashCode());
+        });
+
+        Thread thread2 = new Thread(() -> {
+            AppConfig app2 = AppConfig.getInstane();
+            System.out.println("Thread 2 get config's info: " + app2.hashCode());
+        });
+
+        thread1.start();
+        thread2.start();
+    }
+}

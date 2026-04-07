@@ -1,60 +1,38 @@
-import java.io.BufferedReader;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Scanner;
 
-class InvalidConfigException extends Exception{
-    private String messange;
-    public InvalidConfigException(String message){
-        super(message);
+class Logger{
+    private static volatile Logger instance = null;
+    private String message;
+
+    private Logger(){
+        this.message = "Tạo logger";
+    }
+
+    public static Logger getInsance(){
+        if (instance == null){
+            synchronized(Logger.class){
+                if (instance == null)
+                    instance = new Logger();
+            }
+        }
+        return instance;
+    }
+
+    public void logInfo(String msg){
+        System.out.println("[INFO] " + msg);
+    }
+
+    public void logError(String msg){
+        System.out.println("[ERROR] " + msg);
     }
 }
-public class Main{
+public class Main {
     public static void main(String[] args) {
-        Scanner inp = new Scanner(System.in);
+        Logger log1 = Logger.getInsance();
+        Logger log2 = Logger.getInsance();
 
-        String inputfile = inp.nextLine();
-
-        Map<String, String> map = new HashMap<>();
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(inputfile))){
-            String line;
-            while((line = reader.readLine()) != null){
-                String[] word = line.split("=");
-                map.put(word[0], word[1]);
-            }
-
-            if (!map.containsKey("username"))
-                throw new InvalidConfigException("Thiếu username");
-            if (!map.containsKey("timeout"))
-                throw new InvalidConfigException("Thiếu timeout");
-
-            
-            int timeout = Integer.parseInt(map.get("timeout"));
-            if (timeout <= 0)
-                throw new InvalidConfigException("Gía trị timeout phải lớn hơn 0");
-
-            if (map.containsKey("maxConnections")){
-                int maxConnections = Integer.parseInt(map.get("maxConnections"));
-                if (maxConnections < 1)
-                    throw new InvalidConfigException("Giá trị maxConection phải lớn hơn hoặc bằng 1");
-            }
-
-            System.out.println("Config loaded successfully.");
-        } catch (FileNotFoundException e) {
-            System.out.println("Config file not found");
-        } catch (IOException e){
-            System.out.println("IOE error. " + e.getStackTrace());
-        } catch (NumberFormatException e){
-            System.out.println("Invalid number format");
-        } catch (InvalidConfigException e){
-            System.out.println("Invalid config: " + e.getMessage());
-        } finally{
-            inp.close();
-            System.out.println("Program finished");
-        }
-    }
+        System.out.println("Logger instance equal: " + (log1 == log2));
+        log1.logInfo("Application started");
+        log2.logInfo("Processing data...");
+        log2.logError("Something went wrong");
+    }   
 }

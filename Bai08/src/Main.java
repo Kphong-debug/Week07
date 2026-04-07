@@ -1,42 +1,69 @@
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.EOFException;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.Scanner;
+class Report{
+    private String title, content;
 
+    public Report(String title, String content){
+        this.title = title;
+        this.content = content;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+}
+
+
+interface ReportFormatter{
+    String format(Report report);
+}
+
+class JsonMatter implements ReportFormatter{
+    @Override
+    public String format(Report report) {
+        return "{\n" +
+               "  \"title\": \"" + report.getTitle() + "\",\n" +
+               "  \"content\": \"" + report.getContent() + "\"\n" +
+               "}";
+    }
+}
+
+class XmlMatter implements ReportFormatter{
+    @Override
+    public String format(Report report) {
+        return "<Report>\n" +
+               "  <Title>" + report.getTitle() + "</Title>\n" +
+               "  <Content>" + report.getContent() + "</Content>\n" +
+               "</Report>";
+    }
+}
+
+class ReportService{
+    private ReportFormatter reportFormatter;
+    public ReportService(ReportFormatter reportFormatter){
+        this.reportFormatter = reportFormatter;
+    }
+    
+    public void export(Report data){
+        System.out.println(reportFormatter.format(data));
+    }
+}
 public class Main {
     public static void main(String[] args) {
-        Scanner inp = new Scanner(System.in);
-        
-        String inputFile = inp.nextLine();
-        String outputFile = inp.nextLine();
 
-        try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(inputFile))){
-            
-            int n = inp.nextInt();
-            for (int i = 0; i < n; i++){
-                int x = inp.nextInt();
-                dos.writeInt(x);
-            }
+        Report myReport = new Report("Báo cáo tiến độ bài tập lớn", "Hoàn thành 60%");
 
-        } catch (IOException e) {
-                System.out.println("I/O error: " + e.getMessage());
-        }
-        
+        ReportFormatter jsonexpert = new JsonMatter();
+        ReportService jsonService = new ReportService(jsonexpert);
+        jsonService.export(myReport);
 
-        try ( DataInputStream dis = new DataInputStream(new FileInputStream(outputFile))){
-            while(true){
-                int num = dis.readInt();
-                System.out.println(num);
-            }
-        } catch (EOFException e) {
-            System.out.println("EOFException eror");
-        } catch (IOException e){
-            System.out.println("I/O error: " + e.getMessage());
-        }
+        System.out.println();
 
-        inp.close();
-    }   
+        ReportFormatter xmlexpert = new XmlMatter();
+        ReportService xmlService = new ReportService(xmlexpert);
+        xmlService.export(myReport);
+
+    }
 }
