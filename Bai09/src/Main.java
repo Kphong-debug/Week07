@@ -1,49 +1,56 @@
-interface AudioPlayable{
-    void playAudio(String file);
-}
+import java.util.concurrent.locks.ReentrantLock;
 
-interface VideoPlayable{
-    void playVideo(String file);
-}
+class Counter{
+    private int value = 0;
+    private ReentrantLock lock = new ReentrantLock();
 
-class AudioPlayer implements AudioPlayable{
-    @Override
-    public void playAudio(String file) {
-        System.out.println(file);
-    }
-}
-
-class VideoPlayer implements VideoPlayable{
-    @Override
-    public void playVideo(String file) {
-        System.out.println(file);
-    }
-}
-
-class MediaPlayer{
-    private AudioPlayable audio;
-    private VideoPlayable video;
-
-    public MediaPlayer(AudioPlayable audio, VideoPlayable video){
-        this.audio = audio;
-        this.video = video;
+    public void increament(){
+        if (lock.tryLock()){
+            try {
+                value++;
+            } catch (Exception e) {
+                e.printStackTrace();
+            } finally{
+                lock.unlock();
+            }
+        }
     }
 
-    public AudioPlayable getAudio() {
-        return audio;
-    }
-
-    public VideoPlayable getVideo() {
-        return video;
+    public int getValue() {
+        return value;
     }
 }
 public class Main {
     public static void main(String[] args) {
-        AudioPlayable aud = new AudioPlayer();
-        VideoPlayable vid = new VideoPlayer();
+        Counter count = new Counter();
 
-        MediaPlayer mediaPlayer = new MediaPlayer(aud, vid);
-        mediaPlayer.getAudio().playAudio("Playing audio");
-        mediaPlayer.getVideo().playVideo("Playing video");
+        Runnable run = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 1; i <= 10000; i++)
+                    count.increament();
+            }
+        };
+
+        Thread thread1 = new Thread(run);
+        Thread thread2 = new Thread(run);
+        Thread thread3 = new Thread(run);
+        Thread thread4 = new Thread(run);
+
+        thread1.start();
+        thread2.start();
+        thread3.start();
+        thread4.start();
+
+        try {
+            thread1.join();
+            thread2.join();
+            thread3.join();
+            thread4.join();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        System.out.println(count.getValue());
     }
 }

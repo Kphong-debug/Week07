@@ -1,39 +1,35 @@
-class AppConfig {
-    private static volatile AppConfig instance = null;
-
-    private String appName, version;
-    private int level;
-
-    private AppConfig () {
-        this.appName = "Auction app";
-        this.version = "1.0.1";
-        this.level = 1;
+class Task implements Runnable{
+    private String name;
+    private long durationMs;
+    public Task(String name, long durationMs){
+        this.name = name;
+        this.durationMs = durationMs;
     }
 
-    public static AppConfig getInstane(){
-        if (instance == null){
-            synchronized(AppConfig.class) {
-                if (instance == null)
-                    instance = new AppConfig();
-            }
+    @Override
+    public void run() {
+        System.out.println("Start <" + this.name + ">");
+        try {
+            Thread.sleep(durationMs);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
         }
-        return instance;
+        System.out.println("End <" + this.name + ">");
     }
 }
-
-public class Main{
-    public static void main(String[] args){
-        Thread thread1 = new Thread(() ->{
-            AppConfig app1 = AppConfig.getInstane();
-            System.out.println("Thread 1 gets config's info: " + app1.hashCode());
-        });
-
-        Thread thread2 = new Thread(() -> {
-            AppConfig app2 = AppConfig.getInstane();
-            System.out.println("Thread 2 get config's info: " + app2.hashCode());
-        });
+public class Main {
+    public static void main(String[] args) {
+        Thread thread1 = new Thread(new Task("01", 1000));
+        Thread thread2 = new Thread(new Task("02", 1000));
 
         thread1.start();
         thread2.start();
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        System.out.println("All task done");
     }
 }

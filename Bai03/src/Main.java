@@ -1,91 +1,51 @@
-interface Button{
-    void Buttonrender();
-}
-
-interface Checkbox{
-    void Checkboxrender();
-}
-
-interface UIFactory{
-    Button createButton();
-    Checkbox createCheckbox();
-}
-
-class WinButton implements Button{
-    @Override
-    public void Buttonrender() {
-        System.out.println("Rendering a win's button");
+class BankAccount{
+    private int balance;
+    public BankAccount(int balance){
+        this.balance = balance;
     }
-}
-
-class MacButton implements Button{
-    @Override
-    public void Buttonrender() {
-        System.out.println("Rendering a mac's button");
-    }
-}
-
-class WinCheckbox implements Checkbox{
-    @Override
-    public void Checkboxrender() {
-        System.out.println("Rendering a win's checkbox");
-    }
-}
-
-class MacCheckbox implements Checkbox{
-    @Override
-    public void Checkboxrender() {
-        System.out.println("Rendering a mac's checkbox");
-    }
-}
-
-class WinUIFactory implements UIFactory{
-    @Override
-    public Button createButton() {
-        return new WinButton();
+    public synchronized void deposie(int amount){
+        this.balance += amount;
     }
 
-    @Override
-    public Checkbox createCheckbox() {
-        return new WinCheckbox();
-    }
-}
-
-class MacUIFactory implements UIFactory{
-    @Override
-    public Button createButton() {
-        return new MacButton();
+    public synchronized void withdraw(int amount){
+        this.balance -= amount;
     }
 
-    @Override
-    public Checkbox createCheckbox() {
-        return new MacCheckbox();
-    }
-}
-
-class OS{
-    private Button button;
-    private Checkbox checkbox;
-
-    public OS(UIFactory uiFactory){
-        this.button = uiFactory.createButton();
-        this.checkbox = uiFactory.createCheckbox();
-    }
-
-    public void renderUI(){
-        button.Buttonrender();
-        checkbox.Checkboxrender();
+    public int getBalance() {
+        return balance;
     }
 }
 public class Main {
     public static void main(String[] args) {
-        UIFactory winUI = new WinUIFactory();
-        OS win = new OS(winUI);
-        win.renderUI();
+        BankAccount bankAccount = new BankAccount(1000);
+        Runnable run1 = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 1; i <= 1000; i++) 
+                    bankAccount.deposie(100);
+            }
+        };
 
-        UIFactory macUI = new MacUIFactory();
-        OS mac = new OS(macUI);
-        mac.renderUI();
+        Runnable run2 = new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 1; i <= 1000; i++) 
+                    bankAccount.withdraw(100);
+            }
+        };
 
+        Thread thread1 = new Thread(run1);
+        Thread thread2 = new Thread(run2);
+
+        thread1.start();
+        thread2.start();
+        try {
+            thread1.join();
+            thread2.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        System.out.println(bankAccount.getBalance());
     }
 }

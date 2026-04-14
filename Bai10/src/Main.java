@@ -1,38 +1,34 @@
-
-class Logger{
-    private static volatile Logger instance = null;
-    private String message;
-
-    private Logger(){
-        this.message = "Tạo logger";
+class Worker implements Runnable{
+    private volatile boolean running = true;
+    public void stop(){
+        running = false;
     }
-
-    public static Logger getInsance(){
-        if (instance == null){
-            synchronized(Logger.class){
-                if (instance == null)
-                    instance = new Logger();
-            }
+    
+    @Override
+    public void run() {
+        while (running) {
+            System.out.println("Working...");
         }
-        return instance;
-    }
-
-    public void logInfo(String msg){
-        System.out.println("[INFO] " + msg);
-    }
-
-    public void logError(String msg){
-        System.out.println("[ERROR] " + msg);
     }
 }
 public class Main {
     public static void main(String[] args) {
-        Logger log1 = Logger.getInsance();
-        Logger log2 = Logger.getInsance();
+        Worker worker = new Worker();
+        Thread thread = new Thread(worker);
+        thread.start();
 
-        System.out.println("Logger instance equal: " + (log1 == log2));
-        log1.logInfo("Application started");
-        log2.logInfo("Processing data...");
-        log2.logError("Something went wrong");
-    }   
+        try {
+            Thread.sleep(1000);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        worker.stop();
+
+        try {
+            thread.join();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 }

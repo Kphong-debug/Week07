@@ -1,92 +1,92 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
-abstract class FileSystemItem{
-    protected String name;
-    private Folder parent;
+class ArraySecondLargest implements Callable<Integer> {
+    private int size;
+    private List<Integer> arr = new ArrayList<>();
 
-    public FileSystemItem(String name){
-        this.name = name;
-        this.parent = null;
-    }
-
-    public void setParent(Folder parent) {
-        this.parent = parent;
-    }
-
-    public String getPath() {
-        if (this.parent == null) 
-            return '/' + this.name;
-        return this.parent.getPath() + '/' + this.name; 
-    }
-
-    public abstract void print(String indent);
-
-}
-
-class FileItem extends FileSystemItem{
-    private double size;
-
-    public FileItem(String name, double size){
-        super(name);
+    public ArraySecondLargest(int size) {
         this.size = size;
     }
 
-    @Override
-    public void print(String indent) {
-        System.out.println(indent + "File: " + this.name + "(" + this.size + ")");
-    }
-}
-
-class Shortcut extends FileSystemItem{
-    private FileSystemItem target;
-
-    public Shortcut(String name, FileSystemItem target){
-        super(name);
-        this.target = target;
+    public void addElement(int element) {
+        arr.add(element);
     }
 
     @Override
-    public void print(String indent) {
-        System.out.println(indent + "Shortcut: " + this.name + " -> " + this.getPath());
+    public Integer call() throws Exception {
+        if (size < 2) {
+            return null;
+        }
+        
+        Integer largest = null;
+        Integer secondLargest = null;
+        
+        for (int x : arr) {
+            if (largest == null) {
+                largest = x;
+            } else if (x > largest) {
+                secondLargest = largest;
+                largest = x;
+            } else if (x < largest) {
+                if (secondLargest == null || x > secondLargest) {
+                    secondLargest = x;
+                }
+            }
+        }
+        
+        return secondLargest;
     }
 }
-class Folder extends FileSystemItem{
-    private List<FileSystemItem> childrens = new ArrayList<>();
-    public Folder(String name){
-        super(name);
-    }
 
-    public void add(FileSystemItem item){
-        childrens.add(item);
-        item.setParent(this);
-    }
-
-    @Override
-    public void print(String indent) {
-        System.out.println(indent + "Folder: " + this.name);
-        for (FileSystemItem children : childrens)
-            children.print(indent + " ");
-    }
-}
 public class Main {
     public static void main(String[] args) {
-        Folder root = new Folder("root");
-        Folder docs = new Folder("docs");
+        Scanner inp = new Scanner(System.in);
+        
+        int n = inp.nextInt();
 
-        FileItem aTxt = new FileItem("a.txt", 12);
-        FileItem bTxt = new FileItem("b.txt", 8);
-        FileItem readme = new FileItem("readme.md", 4);
+        try (ExecutorService pool = Executors.newFixedThreadPool(n)) {
+            List<Future<Integer>> futures = new ArrayList<>();
+            for (int numarr = 0; numarr < n; numarr++) {
+                int arrSize = inp.nextInt();
+                ArraySecondLargest arr = new ArraySecondLargest(arrSize);
+                for (int i = 1; i <= arrSize; i++) {
+                    arr.addElement(inp.nextInt());
+                }
+                futures.add(pool.submit(arr));
+            }
 
-        Shortcut aShortcut = new Shortcut("a-shortcut", aTxt);
+            int arrId = 0;
+            int totalSum = 0;
 
-        docs.add(aTxt);
-        docs.add(bTxt);
-        docs.add(aShortcut);
-
-        root.add(docs);
-        root.add(readme);
-
-        root.print("");
+            for (Future<Integer> future : futures) {
+                try {
+                    Integer ans = future.get(); 
+                    
+                    System.out.print("Array " + arrId + ": ");
+                    if (ans == null) {
+                        System.out.print("Not found\n");
+                    } else {
+                        System.out.print("second largest = " + ans + "\n");
+                        totalSum += ans;
+                    }
+                    arrId++;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+            
+            System.out.println("\nSum = " + totalSum);
+            
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            inp.close();
+        }
     }
 }

@@ -1,34 +1,80 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+
+class Orders implements Callable<Boolean>{
+    private String id;
+    private long processMs;
+    private List<String> logs;
+    private AtomicInteger successCount;
+
+    public Orders(String id, long processMs, List<String> logs, AtomicInteger successCount){
+        this.id = id;
+        this.processMs = processMs;
+        this.logs = logs;
+        this.successCount = successCount;
+    }
+    @Override
+    public Boolean call() throws Exception {
+        System.out.println("Start " + id);
+
+        try {
+            Thread.sleep(processMs);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        
+        boolean isSuccess = (processMs <= 1500);
+        String state = (isSuccess ? "DONE " : "FAIL ") + id;
+
+        synchronized(logs){
+            logs.add(state);
+        }
+
+        if (isSuccess)
+            successCount.incrementAndGet();
+
+        return isSuccess;
+    }
+}
 public class Main {
     public static void main(String[] args) {
-        //Logger
-        Logger logger = Logger.getInstance();
-        System.out.println(logger.toString());
-        System.out.println();
+            Scanner inp = new Scanner(System.in);
+            int m = inp.nextInt();
 
-        //PdfExport và ExcelExport
-        AppFactory pdfFactory = new Pdf();
-        AppFactory excelFactory = new Excel();
-        AppExport pdf = new AppExport(pdfFactory);
-        AppExport excel = new AppExport(excelFactory);
-        
-        pdf.Exporting();
-        excel.Exporting();
-        System.out.println();
-        
-        //Adapter
-        Player player = new Adapter();
-        player.play("Kphong");
+            try (ExecutorService pool = Executors.newFixedThreadPool(m)) {
+                List<Future<Boolean>> futures = new ArrayList<>();
+                List<String> logs = new ArrayList<>();
+                AtomicInteger successCount = new AtomicInteger();
 
-        //Procotype
-        System.out.println();
-        Student student1 = new Student("001", "Nguyễn Văn A", 3.5);
-        Student student2 = student1.clone();
-        Student student3 = student1.clone();
-        student2.setName("Trần Thị B");
-        student3.setName("Lê Văn C");
-        student3.setGpa(4.0);
-        System.out.println(student1.toString());
-        System.out.println(student2.toString());
-        System.out.println(student3.toString());
-    }   
+                for (int i = 1; i <= m; i++){
+                    String id = inp.next();
+                    long processMs = inp.nextLong();
+                    inp.nextLine();
+                    Callable<Boolean> task = new Orders(id, processMs, logs, successCount);
+                    futures.add(pool.submit(task));
+                }
+                inp.close();
+
+                for (Future<Boolean> future: futures){
+                    try {
+                        future.get();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
+
+                System.out.println("Success = " + successCount.get());
+                for (String log : logs){
+                    System.out.println(log);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+    }
 }
